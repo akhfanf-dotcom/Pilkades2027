@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.52"
+        android:scaleY="0.52"
+        android:translateX="25.92"
+        android:translateY="25.92">
+        <!-- Ballot Box -->
+        <path
+            android:fillColor="#10B981"
+            android:pathData="M22,42h64c4.4,0 8,3.6 8,8v36c0,4.4 -3.6,8 -8,8H22c-4.4,0 -8,-3.6 -8,-8V50C14,45.6 17.6,42 22,42z" />
+        <!-- Ballot Slot -->
+        <path
+            android:fillColor="#0F172A"
+            android:pathData="M34,48h40v6H34z" />
+        <!-- Ballot Paper -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M40,20h28v30H40z" />
+        <!-- Gold Checkmark -->
+        <path
+            android:fillColor="#F59E0B"
+            android:pathData="M46,35l5,5l11,-11l3,3l-14,14l-8,-8z" />
+    </group>
+</vector>

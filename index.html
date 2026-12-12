@@ -1,0 +1,2585 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Real Count Suntalangu">
+    <link rel="manifest" href="./manifest.json">
+    <title>Real Count Pilkades Desa Suntalangu - Kec. Suela, Lombok Timur</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        },
+                        emerald: {
+                            950: '#022c22',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar & print optimization */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .live-dot::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-color: #10b981;
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="p-2.5 bg-amber-100 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi Tindakan</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm leading-relaxed mb-6">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition shadow-sm">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- GERBANG MASUK / ROLE SWITCHER MODAL (ADMIN vs PETUGAS TPS vs PUBLIK)  -->
+    <!-- ===================================================================== -->
+    <div id="role-gate-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <!-- Top Banner -->
+            <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white px-6 py-6 sm:px-8 border-b-4 border-amber-500">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                            <i data-lucide="shield-check" class="w-7 h-7 text-amber-400"></i>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Gerbang Akses Sistem Pemilihan</span>
+                            <h2 id="gate-election-title" class="text-lg sm:text-xl font-extrabold tracking-tight text-white">PILKADES DESA SUNTALANGU 2026</h2>
+                            <p class="text-xs text-slate-300">Kecamatan Suela, Kabupaten Lombok Timur - NTB</p>
+                        </div>
+                    </div>
+                    <button onclick="enterPublicMode()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-amber-300 border border-amber-400/30 transition shrink-0">
+                        <i data-lucide="monitor" class="w-4 h-4"></i>
+                        Mode Publik / Layar Monitor
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2 Role Cards -->
+            <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50/70">
+                <!-- VERSI 1: ADMIN PANITIA DESA -->
+                <div class="bg-white rounded-2xl p-6 border-2 border-slate-200 hover:border-slate-900 focus-within:border-slate-900 transition shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-900 text-amber-400 uppercase tracking-wider">Versi 1 &bull; Akses Penuh</span>
+                            <div class="p-2.5 bg-slate-100 text-slate-800 rounded-xl">
+                                <i data-lucide="user-cog" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900">Admin Panitia Desa</h3>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                            Mengelola pengaturan calon, daftar TPS & DPT, memverifikasi/koreksi seluruh suara TPS, serta mencetak berita acara rekapitulasi desa.
+                        </p>
+
+                        <form onsubmit="handleAdminLogin(event)" class="mt-5 space-y-3.5">
+                            <div>
+                                <label for="admin-pin-input" class="block text-xs font-bold text-slate-700 mb-1.5">PIN Keamanan Admin Panitia</label>
+                                <div class="relative">
+                                    <input type="password" id="admin-pin-input" inputmode="numeric" maxlength="10" placeholder="Masukkan PIN Admin" required
+                                        oninput="clearLoginErrors()"
+                                        class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-4 pr-11 py-3 text-center text-base font-mono font-extrabold tracking-widest text-slate-900 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-200 outline-none transition">
+                                    <button type="button" onclick="togglePinVisibility('admin-pin-input', 'admin-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 transition" title="Tampilkan / Sembunyikan PIN">
+                                        <i id="admin-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <p id="admin-login-error" class="hidden text-xs font-semibold text-red-600 mt-1.5 flex items-center gap-1">
+                                    <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>PIN Admin tidak sesuai. Silakan coba lagi.</span>
+                                </p>
+                            </div>
+                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 active:scale-[0.99] transition shadow-md">
+                                <i data-lucide="log-in" class="w-4 h-4 text-amber-400"></i>
+                                Masuk Sebagai Admin Desa
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="mt-5 pt-3.5 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        <span>Gunakan PIN rahasia yang dikelola oleh Ketua Panitia Desa.</span>
+                    </div>
+                </div>
+
+                <!-- VERSI 2: PETUGAS KPPS / TPS -->
+                <div class="bg-white rounded-2xl p-6 border-2 border-emerald-200 hover:border-emerald-600 focus-within:border-emerald-600 transition shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 uppercase tracking-wider">Versi 2 &bull; Khusus TPS</span>
+                            <div class="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl">
+                                <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900">Petugas KPPS / TPS</h3>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                            Akses khusus untuk menginput & mengirimkan hasil penghitungan suara di TPS masing-masing. Tidak dapat mengubah pengaturan sistem.
+                        </p>
+
+                        <form onsubmit="handleTpsLogin(event)" class="mt-5 space-y-3.5">
+                            <div>
+                                <label for="login-tps-select" class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Lokasi TPS Tugas</label>
+                                <select id="login-tps-select" onchange="clearLoginErrors()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                                    <!-- Populated via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label for="tps-pin-input" class="block text-xs font-bold text-slate-700 mb-1.5">PIN Keamanan Petugas TPS</label>
+                                <div class="relative">
+                                    <input type="password" id="tps-pin-input" inputmode="numeric" maxlength="10" placeholder="Masukkan PIN TPS" required
+                                        oninput="clearLoginErrors()"
+                                        class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-4 pr-11 py-2.5 text-center text-base font-mono font-extrabold tracking-widest text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                                    <button type="button" onclick="togglePinVisibility('tps-pin-input', 'tps-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-emerald-700 transition" title="Tampilkan / Sembunyikan PIN">
+                                        <i id="tps-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <p id="tps-login-error" class="hidden text-xs font-semibold text-red-600 mt-1.5 flex items-center gap-1">
+                                    <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>PIN TPS tidak sesuai dengan lokasi TPS terpilih.</span>
+                                </p>
+                            </div>
+                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition shadow-md">
+                                <i data-lucide="log-in" class="w-4 h-4"></i>
+                                Masuk Sebagai Petugas TPS
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="mt-5 pt-3.5 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                        <span>Hubungi Admin Panitia Desa jika belum menerima PIN TPS.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header & Identitas Resmi -->
+    <header class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white shadow-lg border-b-4 border-amber-500 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Brand & Title -->
+                <div class="flex items-center gap-3.5">
+                    <!-- Emblem SVG -->
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 border border-amber-400/30 flex items-center justify-center shrink-0 shadow-inner backdrop-blur-sm">
+                        <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 12l2 2 4-4" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" stroke="#ffffff"/>
+                            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="#fbbf24"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                                <span class="relative flex h-2 w-2 live-dot">
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                                </span>
+                                LIVE REAL COUNT
+                            </span>
+                            <!-- Active Role Badge -->
+                            <span id="header-role-badge" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-300 bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 rounded-full">
+                                <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                                <span id="header-role-text">Admin Panitia Desa</span>
+                            </span>
+                        </div>
+                        <h1 id="header-main-title" class="text-lg sm:text-2xl font-extrabold tracking-tight text-white mt-0.5 leading-tight">
+                            REAL COUNT PILKADES DESA SUNTALANGU
+                        </h1>
+                        <p id="header-sub-title" class="text-xs sm:text-sm text-slate-300 font-medium">
+                            Kecamatan Suela, Kabupaten Lombok Timur - Provinsi Nusa Tenggara Barat
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Live Clock & Quick Actions -->
+                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/10 no-print">
+                    <div class="bg-slate-950/60 border border-white/10 px-3.5 py-2 rounded-xl flex items-center gap-2.5">
+                        <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+                        <div class="text-left">
+                            <div id="live-clock" class="text-sm sm:text-base font-bold font-mono text-white leading-none">00:00:00 WITA</div>
+                            <div id="live-date" class="text-[11px] text-slate-400 mt-0.5">Memuat tanggal...</div>
+                        </div>
+                    </div>
+
+                    <!-- Cloud Sync Status Pill -->
+                    <div id="cloud-status-pill" title="Status koneksi database cloud real-time"
+                        class="bg-slate-950/60 border border-white/10 px-3 py-2 rounded-xl flex items-center gap-2 transition">
+                        <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+                        <div class="text-left">
+                            <div id="cloud-status-label" class="text-xs font-bold text-amber-300 leading-none">Menghubungkan...</div>
+                            <div id="cloud-status-sub" class="text-[10px] text-slate-400 mt-0.5">Firebase Cloud</div>
+                        </div>
+                    </div>
+
+                    <!-- Admin-only Quick Buttons -->
+                    <div id="admin-header-actions" class="flex items-center gap-2">
+                        <button onclick="simulateData()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm" title="Isi data simulasi untuk demonstrasi">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Simulasi</span>
+                        </button>
+                        <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition" title="Unduh Laporan CSV">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span class="hidden md:inline">CSV</span>
+                        </button>
+                        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition" title="Cetak Berita Acara / Laporan">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span class="hidden md:inline">Cetak</span>
+                        </button>
+                    </div>
+
+                    <!-- Switch Role / Logout Button (Always Visible) -->
+                    <button onclick="openRoleGate()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm">
+                        <i data-lucide="repeat" class="w-4 h-4"></i>
+                        <span>Ganti Peran / Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs (Dynamically Rendered by Role) -->
+    <nav class="bg-white border-b border-slate-200 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div id="nav-tabs-container" class="flex space-x-2 overflow-x-auto py-2.5" role="tablist">
+                <!-- Populated dynamically based on current role -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- KPI Summary Cards (Visible on Dashboard & Rekap) -->
+        <section id="kpi-section" class="space-y-4">
+            <!-- TPS Progress Banner -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm print-shadow-none">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                            <i data-lucide="radio" class="w-5 h-5"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Progres Suara Masuk TPS Desa Suntalangu</h2>
+                            <p class="text-xs text-slate-500">Sinkronisasi real-time dari petugas KPPS di masing-masing dusun</p>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="tps-progress-text" class="text-lg sm:text-xl font-extrabold text-slate-900">0 dari 6 TPS</span>
+                        <span id="tps-progress-percent" class="text-sm font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0.0%</span>
+                    </div>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden border border-slate-200/60">
+                    <div id="tps-progress-bar" class="bg-gradient-to-r from-emerald-600 via-emerald-500 to-amber-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Total DPT -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm print-shadow-none relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total DPT Desa</p>
+                            <h3 id="kpi-total-dpt" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</h3>
+                            <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                                <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i>
+                                Daftar Pemilih Tetap
+                            </p>
+                        </div>
+                        <div class="p-3 bg-slate-100 text-slate-700 rounded-2xl">
+                            <i data-lucide="user-check" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Suara Masuk & Partisipasi -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm print-shadow-none relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Total Suara Masuk</p>
+                            <h3 id="kpi-total-masuk" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</h3>
+                            <div class="mt-1.5 flex items-center gap-1.5">
+                                <span id="kpi-partisipasi" class="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100">
+                                    Partisipasi: 0.0%
+                                </span>
+                            </div>
+                        </div>
+                        <div class="p-3 bg-blue-50 text-blue-600 rounded-2xl">
+                            <i data-lucide="vote" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suara Sah -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm print-shadow-none relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-600">Total Suara Sah</p>
+                            <h3 id="kpi-suara-sah" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</h3>
+                            <p id="kpi-sah-percent" class="text-xs text-slate-500 mt-1.5 font-medium">
+                                0.0% dari suara masuk
+                            </p>
+                        </div>
+                        <div class="p-3 bg-emerald-50 text-emerald-600 rounded-2xl">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suara Tidak Sah -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm print-shadow-none relative overflow-hidden">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-red-600">Suara Tidak Sah</p>
+                            <h3 id="kpi-suara-tidaksah" class="text-2xl sm:text-3xl font-extrabold text-red-600 mt-1">0</h3>
+                            <p id="kpi-tidaksah-percent" class="text-xs text-slate-500 mt-1.5 font-medium">
+                                0.0% dari suara masuk
+                            </p>
+                        </div>
+                        <div class="p-3 bg-red-50 text-red-600 rounded-2xl">
+                            <i data-lucide="x-circle" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: DASHBOARD REAL COUNT (ADMIN & PUBLIK & READ-ONLY PETUGAS TPS)   -->
+        <!-- ===================================================================== -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- Candidate Leaderboard Cards -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="award" class="w-5 h-5 text-amber-500"></i>
+                        Perolehan Suara Calon Kepala Desa Suntalangu
+                    </h2>
+                    <span class="text-xs text-slate-500 font-medium hidden sm:inline">Persentase dihitung dari total suara sah</span>
+                </div>
+                <div id="candidate-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Bar Chart -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm print-shadow-none">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Grafik Perbandingan Suara Kandidat</h3>
+                            <p class="text-xs text-slate-500">Akumulasi perolehan suara sah seluruh TPS</p>
+                        </div>
+                        <span class="p-2 bg-slate-100 rounded-xl text-slate-600">
+                            <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+                        </span>
+                    </div>
+                    <div class="relative h-72 sm:h-80 w-full">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Doughnut Chart -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm print-shadow-none flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Proporsi Persentase Suara</h3>
+                            <p class="text-xs text-slate-500">Distribusi suara sah antar calon kades</p>
+                        </div>
+                        <span class="p-2 bg-slate-100 rounded-xl text-slate-600">
+                            <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                        </span>
+                    </div>
+                    <div class="relative h-64 sm:h-72 w-full flex-1 flex items-center justify-center">
+                        <canvas id="doughnutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Status Per Dusun / TPS Overview -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm print-shadow-none">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Status Pelaporan Per Wilayah / TPS</h3>
+                        <p id="dashboard-tps-subtitle" class="text-xs text-slate-500">Pantauan status masuknya data C1 dari masing-masing dusun</p>
+                    </div>
+                </div>
+                <div id="tps-status-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2A: INPUT SUARA KHUSUS PETUGAS TPS (TERKUNCI HANYA TPS TERSEBUT)    -->
+        <!-- ===================================================================== -->
+        <section id="view-tps-officer" class="hidden space-y-6">
+            <div class="max-w-3xl mx-auto">
+                <!-- Locked TPS Identity Banner -->
+                <div class="bg-gradient-to-r from-emerald-800 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md border-b-4 border-amber-400 mb-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5">
+                            <div class="p-3 bg-white/10 rounded-2xl border border-white/20 shrink-0">
+                                <i data-lucide="map-pin" class="w-7 h-7 text-amber-400"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950 uppercase">Akses Terkunci TPS</span>
+                                    <span id="officer-tps-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white">Belum Dikirim</span>
+                                </div>
+                                <h2 id="officer-tps-name" class="text-xl sm:text-2xl font-extrabold mt-1">TPS 01 - Dusun Suntalangu</h2>
+                                <p id="officer-tps-timestamp" class="text-xs text-emerald-200 mt-0.5">Belum ada pengiriman data suara</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950/50 border border-white/15 px-4 py-3 rounded-2xl text-left sm:text-right shrink-0">
+                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block font-bold">Jumlah DPT TPS</span>
+                            <span id="officer-tps-dpt" class="text-2xl font-black text-amber-400">0</span>
+                            <span class="text-xs text-slate-300 ml-1">Pemilih</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Officer Input Card -->
+                <div class="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-slate-900">Formulir Input Perolehan Suara TPS</h3>
+                            <p class="text-xs text-slate-500">Gunakan tombol <strong>+</strong> / <strong>-</strong> atau ketik langsung sesuai hasil penghitungan sah di TPS</p>
+                        </div>
+                    </div>
+
+                    <form id="officer-vote-form" onsubmit="handleOfficerVoteSubmit(event)" class="space-y-5">
+                        <!-- Candidate Vote Steppers -->
+                        <div id="officer-candidates-list" class="space-y-3.5">
+                            <!-- Populated via JS -->
+                        </div>
+
+                        <!-- Invalid Votes Stepper -->
+                        <div class="pt-4 border-t border-slate-200">
+                            <div class="p-4 rounded-2xl border-2 border-red-200 bg-red-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <label for="officer-invalid-input" class="text-sm font-extrabold text-red-800 flex items-center gap-1.5">
+                                        <i data-lucide="x-octagon" class="w-4 h-4"></i>
+                                        Jumlah Suara Tidak Sah
+                                    </label>
+                                    <p class="text-xs text-red-600/80 mt-0.5">Surat suara rusak / coblos lebih dari satu / tidak dicoblos</p>
+                                </div>
+                                <div class="flex items-center gap-2 self-end sm:self-center">
+                                    <button type="button" onclick="stepOfficerInvalid(-1)" class="w-11 h-11 rounded-xl bg-white border border-red-300 text-red-700 hover:bg-red-100 font-black text-xl flex items-center justify-center shadow-sm active:scale-95 transition">-</button>
+                                    <input type="number" id="officer-invalid-input" min="0" value="0" oninput="updateOfficerValidation()" required
+                                        class="w-24 text-center rounded-xl border-2 border-red-300 bg-white px-2 py-2 text-lg font-black text-slate-900 focus:border-red-600 outline-none">
+                                    <button type="button" onclick="stepOfficerInvalid(1)" class="w-11 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xl flex items-center justify-center shadow-sm active:scale-95 transition">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Smart Real-time Validation Box -->
+                        <div id="officer-validation-panel" class="p-5 rounded-2xl bg-slate-900 text-white space-y-3">
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pb-3 border-b border-slate-700/80 text-xs">
+                                <div>
+                                    <span class="text-slate-400 block">Total Suara Sah</span>
+                                    <span id="off-val-sah" class="text-base font-extrabold text-emerald-400">0</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 block">Suara Tidak Sah</span>
+                                    <span id="off-val-tidaksah" class="text-base font-extrabold text-red-400">0</span>
+                                </div>
+                                <div class="col-span-2 sm:col-span-1">
+                                    <span class="text-slate-400 block">Sisa / Tidak Memilih</span>
+                                    <span id="off-val-sisa" class="text-base font-extrabold text-amber-300">0</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-bold text-slate-200">Total Suara Digunakan:</span>
+                                <span id="off-val-total" class="text-lg font-black text-white">0 / 0 DPT</span>
+                            </div>
+
+                            <!-- Over-DPT Lock Warning -->
+                            <div id="officer-over-dpt-alert" class="hidden p-3.5 rounded-xl bg-red-600/30 border border-red-500 text-xs text-red-100 flex items-start gap-2.5">
+                                <i data-lucide="alert-octagon" class="w-5 h-5 shrink-0 text-red-400 mt-0.5"></i>
+                                <div>
+                                    <strong class="block text-sm text-white">Total Suara Melebihi Jumlah DPT TPS!</strong>
+                                    <span>Tombol kirim dikunci otomatis. Pastikan jumlah Suara Sah + Suara Tidak Sah tidak melebihi DPT terdaftar di TPS ini.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="pt-1">
+                            <button type="submit" id="officer-submit-btn" class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl text-base font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed transition shadow-lg">
+                                <i data-lucide="send" class="w-5 h-5"></i>
+                                <span>Simpan & Kirim Data TPS</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2B: INPUT / KOREKSI SUARA SEMUA TPS (KHUSUS ADMIN)                -->
+        <!-- ===================================================================== -->
+        <section id="view-input" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Form Input -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                        <div class="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl">
+                            <i data-lucide="file-check-2" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Input / Verifikasi Koreksi Suara TPS (Admin)</h2>
+                            <p class="text-xs text-slate-500">Admin dapat memilih dan mengoreksi hasil dari TPS mana saja</p>
+                        </div>
+                    </div>
+
+                    <form id="vote-input-form" onsubmit="handleVoteSubmit(event)" class="space-y-5">
+                        <!-- Select TPS -->
+                        <div>
+                            <label for="select-tps" class="block text-sm font-bold text-slate-700 mb-1.5">Pilih TPS & Wilayah Dusun</label>
+                            <select id="select-tps" onchange="loadTpsToForm()" class="w-full rounded-xl border-slate-300 border bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                                <!-- Populated via JS -->
+                            </select>
+                            <div id="selected-tps-info" class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-100 px-3.5 py-2 rounded-xl text-slate-600">
+                                <span>DPT Terdaftar: <strong id="form-tps-dpt" class="text-slate-900">0</strong> pemilih</span>
+                                <span id="form-tps-status-badge" class="px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">Belum Masuk</span>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Candidate Inputs -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-bold text-slate-700">Perolehan Suara Sah Calon Kepala Desa</label>
+                            <div id="form-candidates-inputs" class="space-y-3">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Invalid Votes Input -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <label for="input-invalid-votes" class="block text-sm font-bold text-red-700 mb-1.5">Jumlah Suara Tidak Sah</label>
+                            <div class="relative">
+                                <input type="number" id="input-invalid-votes" min="0" value="0" oninput="updateLiveFormSummary()" required
+                                    class="w-full rounded-xl border border-red-200 bg-red-50/40 px-4 py-3 text-base font-bold text-slate-900 focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-200 outline-none transition">
+                                <span class="absolute right-4 top-3.5 text-xs font-semibold text-slate-400">Suara</span>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Validation & Summary Box -->
+                        <div id="form-validation-box" class="p-4 rounded-xl bg-slate-900 text-white space-y-2">
+                            <div class="flex justify-between text-xs text-slate-300">
+                                <span>Total Suara Sah:</span>
+                                <span id="preview-valid-votes" class="font-bold text-emerald-400">0</span>
+                            </div>
+                            <div class="flex justify-between text-xs text-slate-300">
+                                <span>Suara Tidak Sah:</span>
+                                <span id="preview-invalid-votes" class="font-bold text-red-400">0</span>
+                            </div>
+                            <div class="border-t border-slate-700 pt-2 flex justify-between items-center">
+                                <span class="text-sm font-bold">Total Pengguna Hak Pilih:</span>
+                                <span id="preview-total-votes" class="text-base font-extrabold text-white">0 / 0 DPT</span>
+                            </div>
+                            <div id="dpt-warning-msg" class="hidden mt-2 p-2.5 rounded-lg bg-red-600/30 border border-red-500 text-xs text-red-200 flex items-center gap-2">
+                                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-400"></i>
+                                <span>Peringatan: Total suara masuk melebihi jumlah DPT di TPS ini! Periksa kembali data Anda.</span>
+                            </div>
+                        </div>
+
+                        <!-- Submit & Clear TPS Buttons -->
+                        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                            <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-md">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                Simpan Hasil TPS Ini
+                            </button>
+                            <button type="button" onclick="resetSingleTps()" class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                                <i data-lucide="eraser" class="w-4 h-4"></i>
+                                Kosongkan TPS Ini
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right: Quick TPS Checklist -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+                    <h3 class="text-base font-extrabold text-slate-900 mb-1">Daftar TPS Desa Suntalangu</h3>
+                    <p class="text-xs text-slate-500 mb-4">Pilih salah satu TPS di bawah untuk mengedit datanya</p>
+                    <div id="input-sidebar-tps-list" class="space-y-2.5 flex-1 overflow-y-auto max-h-[540px] pr-1">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 3: TABULASI RINCIAN TPS (READ-ONLY UNTUK PETUGAS & PUBLIK)        -->
+        <!-- ===================================================================== -->
+        <section id="view-rekap" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+                <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">Tabulasi Rincian Perolehan Suara Per TPS</h2>
+                        <p class="text-xs text-slate-500">Rekapitulasi resmi penghitungan suara Pilkades Desa Suntalangu, Kec. Suela</p>
+                    </div>
+                    <div id="rekap-admin-buttons" class="flex items-center gap-2 no-print">
+                        <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            Export Excel (CSV)
+                        </button>
+                        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white transition">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            Cetak Tabel
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead id="rekap-table-head" class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                            <!-- Populated via JS -->
+                        </thead>
+                        <tbody id="rekap-table-body" class="divide-y divide-slate-200 text-sm">
+                            <!-- Populated via JS -->
+                        </tbody>
+                        <tfoot id="rekap-table-foot" class="bg-slate-100 font-extrabold text-slate-900 text-sm border-t-2 border-slate-300">
+                            <!-- Populated via JS -->
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 4: PENGATURAN LENGKAP (KHUSUS ADMIN PANITIA DESA)                 -->
+        <!-- ===================================================================== -->
+        <section id="view-settings" class="hidden space-y-6">
+            <!-- Status & Konfigurasi Database Cloud Real-Time (Firebase Firestore) -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border-2 border-emerald-200 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-emerald-100 text-emerald-700 rounded-xl shrink-0">
+                            <i data-lucide="database" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Database Cloud Real-Time (Firebase Firestore)</h2>
+                                <span id="settings-cloud-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Aktif & Tersinkron</span>
+                            </div>
+                            <p class="text-xs text-slate-500">Tempelkan konfigurasi <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono">firebaseConfig</code> dari Firebase Console Anda untuk menghubungkan seluruh HP petugas TPS ke satu database cloud.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" onclick="toggleFirebaseConfigForm()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition shadow-sm">
+                            <i data-lucide="key" class="w-4 h-4 text-amber-400"></i>
+                            Atur Koneksi Firebase
+                        </button>
+                        <button type="button" onclick="syncFullStateToFirestore(true)" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            Sinkronkan Cloud
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Collapsible Firebase Config Editor & Share Link -->
+                <div id="firebase-config-panel" class="hidden pt-4 border-t border-slate-200 space-y-4">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="lg:col-span-7 space-y-2">
+                            <label for="firebase-config-textarea" class="block text-xs font-bold uppercase text-slate-600">
+                                Tempel Kode <span class="text-emerald-700">firebaseConfig</span> (Format JSON atau JS dari Firebase Console)
+                            </label>
+                            <textarea id="firebase-config-textarea" rows="7" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "pilkades-suntalangu.firebaseapp.com",
+  "projectId": "pilkades-suntalangu",
+  "storageBucket": "pilkades-suntalangu.firebasestorage.app",
+  "messagingSenderId": "1234567890",
+  "appId": "1:1234567890:web:abcdef"
+}'
+                                class="w-full rounded-xl border border-slate-300 bg-slate-950 text-emerald-300 font-mono text-xs p-3.5 focus:border-emerald-500 outline-none"></textarea>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="saveCustomFirebaseConfig()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                    <i data-lucide="plug-zap" class="w-4 h-4"></i>
+                                    Simpan & Hubungkan Firebase
+                                </button>
+                                <button type="button" onclick="resetCustomFirebaseConfig()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                    Reset Konfigurasi
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col justify-between space-y-3">
+                            <div class="space-y-1.5">
+                                <h4 class="text-xs font-extrabold uppercase text-slate-800 flex items-center gap-1.5">
+                                    <i data-lucide="share-2" class="w-4 h-4 text-emerald-600"></i>
+                                    Bagikan Link Koneksi ke Petugas TPS
+                                </h4>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Setelah Firebase terhubung, salin tautan di bawah ini dan kirimkan melalui WhatsApp ke petugas KPPS di tiap dusun. Saat dibuka, HP petugas otomatis terhubung ke database Firebase yang sama.
+                                </p>
+                            </div>
+                            <div class="space-y-2">
+                                <input type="text" id="firebase-share-link" readonly placeholder="Hubungkan Firebase terlebih dahulu untuk membuat link..."
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-700">
+                                <button type="button" onclick="copyFirebaseShareLink()" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                    Salin Link Aplikasi Terhubung
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Identitas Pemilihan & Keamanan PIN Admin -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="pb-4 mb-4 border-b border-slate-100">
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Identitas Pemilihan & Keamanan PIN Admin</h2>
+                    <p class="text-xs text-slate-500">Atur judul pemilihan desa dan ubah PIN akses Admin Panitia Desa</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Judul Utama Pemilihan</label>
+                        <input type="text" id="setting-election-title" onchange="updateElectionMeta('electionTitle', this.value)"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:bg-white focus:border-slate-900 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">PIN Login Admin (Angka)</label>
+                        <input type="text" id="setting-admin-pin" inputmode="numeric" maxlength="10" onchange="updateElectionMeta('adminPin', this.value)"
+                            class="w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3.5 py-2.5 text-sm font-mono font-extrabold text-slate-900 focus:bg-white focus:border-amber-600 outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Pengaturan Kandidat -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Daftar Calon Kepala Desa</h2>
+                            <p class="text-xs text-slate-500">Ubah nama calon, nomor urut, atau warna grafik</p>
+                        </div>
+                        <button onclick="addCandidate()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Tambah Calon
+                        </button>
+                    </div>
+
+                    <div id="settings-candidates-list" class="space-y-3">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Pengaturan TPS, DPT & PIN Petugas TPS -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Daftar TPS, DPT & PIN Petugas</h2>
+                            <p class="text-xs text-slate-500">Sesuaikan TPS, DPT, dan PIN login tiap petugas TPS</p>
+                        </div>
+                        <button onclick="addTps()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Tambah TPS
+                        </button>
+                    </div>
+
+                    <div id="settings-tps-list" class="space-y-3 max-h-[500px] overflow-y-auto pr-1">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reset Data & Default Configuration -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-red-50 border border-red-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <i data-lucide="rotate-ccw" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
+                        <div>
+                            <h4 class="text-sm font-bold text-red-900">Kosongkan Semua Perolehan Suara</h4>
+                            <p class="text-xs text-red-700 mt-0.5">Menghapus seluruh angka suara masuk di semua TPS menjadi 0.</p>
+                        </div>
+                    </div>
+                    <button onclick="confirmClearAll()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition shrink-0">
+                        Reset Suara (0)
+                    </button>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div>
+                            <h4 class="text-sm font-bold text-amber-900">Kembalikan Pengaturan Awal</h4>
+                            <p class="text-xs text-amber-700 mt-0.5">Pulihkan 4 calon default, 6 TPS Suntalangu, serta PIN default.</p>
+                        </div>
+                    </div>
+                    <button onclick="confirmFactoryReset()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition shrink-0">
+                        Reset Default
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p class="font-medium text-slate-600">
+                &copy; 2026 Panitia Pemilihan Kepala Desa (Pilkades) Desa Suntalangu, Kec. Suela, Kab. Lombok Timur.
+            </p>
+            <p class="flex items-center gap-1.5 text-emerald-700 font-semibold">
+                <i data-lucide="cloud-check" class="w-3.5 h-3.5"></i>
+                Database Cloud Real-Time Firebase Aktif
+            </p>
+        </div>
+    </footer>
+
+    <!-- Application Logic with Firebase Firestore -->
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. STATE, ROLE SESSION & DEFAULT CONFIG
+        // ==========================================
+        const SESSION_KEY = 'pilkades_suntalangu_session_v3';
+        const FB_CONFIG_KEY = 'pilkades_suntalangu_fb_config_v1';
+
+        const defaultState = {
+            electionTitle: 'PILKADES DESA SUNTALANGU 2026',
+            adminPin: '123456',
+            candidates: [
+                { id: 'c1', number: 1, name: 'H. Lalu Muhammad Zainuddin, S.Sos.', color: '#059669', photo: '' },
+                { id: 'c2', number: 2, name: 'Ahmad Fauzi, S.Pd., M.M.', color: '#2563eb', photo: '' },
+                { id: 'c3', number: 3, name: 'Baiq Nurul Hidayah, S.E.', color: '#d97706', photo: '' },
+                { id: 'c4', number: 4, name: 'Lalu Hendra Wijaya, S.H.', color: '#7c3aed', photo: '' }
+            ],
+            tpsList: [
+                { id: 'tps1', name: 'TPS 01 - Dusun Suntalangu', dpt: 520, pin: '1111', votes: {}, invalidVotes: 0, reported: false, updatedAt: '' },
+                { id: 'tps2', name: 'TPS 02 - Dusun Montong Tangi', dpt: 485, pin: '2222', votes: {}, invalidVotes: 0, reported: false, updatedAt: '' },
+                { id: 'tps3', name: 'TPS 03 - Dusun Dasan Baru', dpt: 460, pin: '3333', votes: {}, invalidVotes: 0, reported: false, updatedAt: '' },
+                { id: 'tps4', name: 'TPS 04 - Dusun Bebak', dpt: 430, pin: '4444', votes: {}, invalidVotes: 0, reported: false, updatedAt: '' },
+                { id: 'tps5', name: 'TPS 05 - Dusun Aik Beta', dpt: 410, pin: '5555', votes: {}, invalidVotes: 0, reported: false, updatedAt: '' },
+                { id: 'tps6', name: 'TPS 06 - Dusun Kerongkong', dpt: 395, pin: '6666', votes: {}, invalidVotes: 0, reported: false, updatedAt: '' }
+            ]
+        };
+
+        let appState = JSON.parse(JSON.stringify(defaultState));
+        let currentSession = loadSession();
+        let activeTab = 'dashboard';
+        let barChartInstance = null;
+        let doughnutChartInstance = null;
+        let isApplyingRemoteSnapshot = false;
+
+        function loadSession() {
+            try {
+                const raw = sessionStorage.getItem(SESSION_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.role) return parsed;
+                }
+            } catch (e) {}
+            return { role: null, tpsId: null };
+        }
+
+        function saveSession(sessionObj) {
+            currentSession = sessionObj;
+            try {
+                sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+            } catch (e) {}
+        }
+
+        // Firebase instances
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pilkades-suntalangu-2026';
+        let firebaseApp = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let unsubscribeMainDoc = null;
+
+        // OPSIONAL: Tempelkan firebaseConfig Anda di bawah ini sebelum compile APK
+        // agar seluruh HP Petugas TPS otomatis terhubung tanpa perlu pengaturan manual.
+        // Contoh: const PRESET_APK_FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", ... };
+        const PRESET_APK_FIREBASE_CONFIG = null;
+
+        function resolveInitialFirebaseConfig() {
+            // 0. Check preset config embedded for APK build
+            if (PRESET_APK_FIREBASE_CONFIG && PRESET_APK_FIREBASE_CONFIG.apiKey && PRESET_APK_FIREBASE_CONFIG.projectId) {
+                return PRESET_APK_FIREBASE_CONFIG;
+            }
+
+            // 1. Check URL query parameter (?fb=base64_json) for shared officer links
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const fbParam = params.get('fb');
+                if (fbParam) {
+                    const decoded = JSON.parse(atob(decodeURIComponent(fbParam)));
+                    if (decoded && decoded.apiKey && decoded.projectId) {
+                        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(decoded));
+                        return decoded;
+                    }
+                }
+            } catch (e) {}
+
+            // 2. Check custom config saved in localStorage
+            try {
+                const savedRaw = localStorage.getItem(FB_CONFIG_KEY);
+                if (savedRaw) {
+                    const parsed = JSON.parse(savedRaw);
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
+
+            // 3. Fallback to environment __firebase_config if injected
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const envCfg = typeof __firebase_config === 'string'
+                        ? JSON.parse(__firebase_config)
+                        : __firebase_config;
+                    if (envCfg && envCfg.apiKey && envCfg.projectId) {
+                        return envCfg;
+                    }
+                }
+            } catch (e) {}
+
+            return null;
+        }
+
+        let activeFirebaseConfig = resolveInitialFirebaseConfig();
+
+        function parseFirebaseConfigInput(rawText) {
+            const text = String(rawText || '').trim();
+            if (!text) return null;
+            // Try direct JSON parse first
+            try {
+                const direct = JSON.parse(text);
+                if (direct && direct.apiKey && direct.projectId) return direct;
+            } catch (e) {}
+
+            // Extract JS object literal fields (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId)
+            const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+            const extracted = {};
+            keys.forEach(k => {
+                const regex = new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`);
+                const match = text.match(regex);
+                if (match && match[1]) extracted[k] = match[1].trim();
+            });
+            if (extracted.apiKey && extracted.projectId) return extracted;
+            return null;
+        }
+
+        function updateFirebaseConfigUI() {
+            const textarea = document.getElementById('firebase-config-textarea');
+            const shareInput = document.getElementById('firebase-share-link');
+            if (textarea && activeFirebaseConfig && !textarea.value.trim()) {
+                textarea.value = JSON.stringify(activeFirebaseConfig, null, 2);
+            }
+            if (shareInput) {
+                if (activeFirebaseConfig && activeFirebaseConfig.apiKey) {
+                    try {
+                        const baseUrl = window.location.href.split('?')[0].split('#')[0];
+                        if (baseUrl.startsWith('http')) {
+                            const encoded = encodeURIComponent(btoa(JSON.stringify(activeFirebaseConfig)));
+                            shareInput.value = `${baseUrl}?fb=${encoded}`;
+                        } else {
+                            shareInput.value = 'Publikasikan file HTML ke hosting (Netlify/Vercel/GitHub Pages) untuk membuat link WhatsApp petugas.';
+                        }
+                    } catch (e) {
+                        shareInput.value = '';
+                    }
+                } else {
+                    shareInput.value = '';
+                }
+            }
+        }
+
+        function toggleFirebaseConfigForm() {
+            const panel = document.getElementById('firebase-config-panel');
+            if (!panel) return;
+            panel.classList.toggle('hidden');
+            updateFirebaseConfigUI();
+            lucide.createIcons();
+        }
+
+        async function saveCustomFirebaseConfig() {
+            const textarea = document.getElementById('firebase-config-textarea');
+            const parsed = parseFirebaseConfigInput(textarea?.value);
+            if (!parsed) {
+                showToast('Format firebaseConfig tidak valid. Pastikan berisi apiKey dan projectId.', 'error');
+                return;
+            }
+            activeFirebaseConfig = parsed;
+            try {
+                localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
+            } catch (e) {}
+            updateFirebaseConfigUI();
+            await initFirebase(true);
+            showToast('Konfigurasi Firebase disimpan & sedang menghubungkan...', 'success');
+        }
+
+        async function resetCustomFirebaseConfig() {
+            try {
+                localStorage.removeItem(FB_CONFIG_KEY);
+            } catch (e) {}
+            activeFirebaseConfig = resolveInitialFirebaseConfig();
+            const textarea = document.getElementById('firebase-config-textarea');
+            if (textarea) textarea.value = activeFirebaseConfig ? JSON.stringify(activeFirebaseConfig, null, 2) : '';
+            updateFirebaseConfigUI();
+            await initFirebase(true);
+            showToast('Konfigurasi Firebase dikembalikan ke awal.', 'info');
+        }
+
+        function copyFirebaseShareLink() {
+            const shareInput = document.getElementById('firebase-share-link');
+            if (!shareInput || !shareInput.value || !shareInput.value.startsWith('http')) {
+                showToast('Hubungkan Firebase & hosting web terlebih dahulu untuk menyalin tautan.', 'info');
+                return;
+            }
+            shareInput.select();
+            shareInput.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Tautan aplikasi terhubung berhasil disalin! Siap dikirim ke petugas TPS.', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin tautan secara otomatis. Silakan salin manual dari kotak.', 'error');
+            }
+        }
+
+        function updateCloudStatusUI(status, detailText) {
+            const dot = document.getElementById('cloud-status-dot');
+            const label = document.getElementById('cloud-status-label');
+            const sub = document.getElementById('cloud-status-sub');
+            const settingsBadge = document.getElementById('settings-cloud-badge');
+
+            if (!dot || !label || !sub) return;
+
+            if (status === 'connected') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                label.className = 'text-xs font-bold text-emerald-300 leading-none';
+                label.textContent = 'Firebase Aktif';
+                sub.textContent = detailText || 'Sinkron Real-Time';
+                if (settingsBadge) {
+                    settingsBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+                    settingsBadge.textContent = 'Terhubung Real-Time';
+                }
+            } else if (status === 'offline') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+                label.className = 'text-xs font-bold text-slate-300 leading-none';
+                label.textContent = 'Mode Lokal';
+                sub.textContent = detailText || 'Atur Firebase di Admin';
+                if (settingsBadge) {
+                    settingsBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+                    settingsBadge.textContent = 'Belum Terhubung Cloud';
+                }
+            } else if (status === 'error') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-red-400';
+                label.className = 'text-xs font-bold text-red-300 leading-none';
+                label.textContent = 'Gangguan Cloud';
+                sub.textContent = detailText || 'Cek Konfigurasi';
+                if (settingsBadge) {
+                    settingsBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800';
+                    settingsBadge.textContent = 'Koneksi Gagal';
+                }
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+                label.className = 'text-xs font-bold text-amber-300 leading-none';
+                label.textContent = 'Menghubungkan...';
+                sub.textContent = detailText || 'Firebase Cloud';
+            }
+        }
+
+        function getMainDocRef() {
+            if (!db) return null;
+            return doc(db, 'artifacts', appId, 'public', 'data', 'pilkades_suntalangu', 'main_state');
+        }
+
+        async function initFirebase(forceReinit = false) {
+            if (!activeFirebaseConfig || !activeFirebaseConfig.apiKey) {
+                updateCloudStatusUI('offline', 'Mode Penyimpanan Lokal');
+                loadLocalFallbackState();
+                return;
+            }
+
+            try {
+                updateCloudStatusUI('connecting', 'Menghubungkan...');
+                if (unsubscribeMainDoc) {
+                    unsubscribeMainDoc();
+                    unsubscribeMainDoc = null;
+                }
+                if (forceReinit && firebaseApp) {
+                    try { await deleteApp(firebaseApp); } catch (e) {}
+                    firebaseApp = null;
+                }
+
+                const existingApps = getApps();
+                firebaseApp = existingApps.length ? existingApps[0] : initializeApp(activeFirebaseConfig);
+                auth = getAuth(firebaseApp);
+                db = getFirestore(firebaseApp);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        attachFirestoreListener();
+                    }
+                });
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                updateCloudStatusUI('error', 'Periksa Config/Rules');
+                loadLocalFallbackState();
+            }
+        }
+
+        function attachFirestoreListener() {
+            const docRef = getMainDocRef();
+            if (!docRef) return;
+
+            unsubscribeMainDoc = onSnapshot(docRef, (snap) => {
+                updateCloudStatusUI('connected', 'Sinkron Real-Time');
+                if (snap.exists()) {
+                    const remoteData = snap.data();
+                    if (remoteData && Array.isArray(remoteData.candidates) && Array.isArray(remoteData.tpsList)) {
+                        isApplyingRemoteSnapshot = true;
+                        appState = {
+                            electionTitle: remoteData.electionTitle || defaultState.electionTitle,
+                            adminPin: remoteData.adminPin || defaultState.adminPin,
+                            candidates: remoteData.candidates,
+                            tpsList: remoteData.tpsList
+                        };
+                        saveLocalFallbackState();
+                        refreshAllUI();
+                        isApplyingRemoteSnapshot = false;
+                    }
+                } else {
+                    // Seed initial document if Firestore collection is empty
+                    syncFullStateToFirestore(false);
+                }
+            }, (error) => {
+                console.error('Firestore snapshot error:', error);
+                updateCloudStatusUI('error', 'Izin Firestore Ditolak');
+            });
+        }
+
+        async function syncFullStateToFirestore(showNotification = false) {
+            saveLocalFallbackState();
+            if (isApplyingRemoteSnapshot) return;
+            const docRef = getMainDocRef();
+            if (!docRef || !currentUser) {
+                if (showNotification) showToast('Tersimpan di perangkat lokal (Cloud belum terhubung).', 'info');
+                return;
+            }
+            try {
+                await setDoc(docRef, {
+                    electionTitle: appState.electionTitle,
+                    adminPin: appState.adminPin,
+                    candidates: appState.candidates,
+                    tpsList: appState.tpsList,
+                    lastSyncedAt: new Date().toISOString()
+                }, { merge: true });
+                if (showNotification) {
+                    showToast('Seluruh data berhasil disinkronkan ke Firebase Cloud!', 'success');
+                }
+            } catch (err) {
+                console.error('Sync full state failed:', err);
+                if (showNotification) {
+                    showToast('Gagal mengirim ke Firebase: ' + err.message, 'error');
+                }
+            }
+        }
+
+        async function syncSingleTpsToFirestore(tpsObj) {
+            saveLocalFallbackState();
+            const docRef = getMainDocRef();
+            if (!docRef || !currentUser) return;
+            try {
+                await updateDoc(docRef, {
+                    tpsList: appState.tpsList,
+                    lastSyncedAt: new Date().toISOString()
+                });
+            } catch (err) {
+                await syncFullStateToFirestore(false);
+            }
+        }
+
+        function loadLocalFallbackState() {
+            try {
+                const raw = localStorage.getItem('pilkades_suntalangu_state_backup');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.candidates) && Array.isArray(parsed.tpsList)) {
+                        appState = parsed;
+                    }
+                }
+            } catch (e) {}
+            refreshAllUI();
+        }
+
+        function saveLocalFallbackState() {
+            try {
+                localStorage.setItem('pilkades_suntalangu_state_backup', JSON.stringify(appState));
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 2. LOGIN & ROLE GATE HANDLERS
+        // ==========================================
+        function populateLoginTpsSelect() {
+            const sel = document.getElementById('login-tps-select');
+            if (!sel) return;
+            const currentVal = sel.value;
+            sel.innerHTML = appState.tpsList.map(t =>
+                `<option value="${t.id}">${escapeHtml(t.name)} (DPT: ${t.dpt})</option>`
+            ).join('');
+            if (currentVal && appState.tpsList.some(t => t.id === currentVal)) {
+                sel.value = currentVal;
+            }
+        }
+
+        function clearLoginErrors() {
+            document.getElementById('admin-login-error')?.classList.add('hidden');
+            document.getElementById('tps-login-error')?.classList.add('hidden');
+            document.getElementById('admin-pin-input')?.classList.remove('border-red-500');
+            document.getElementById('tps-pin-input')?.classList.remove('border-red-500');
+        }
+
+        function togglePinVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            if (icon) {
+                icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+                lucide.createIcons();
+            }
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            clearLoginErrors();
+            const pinInput = document.getElementById('admin-pin-input');
+            const enteredPin = (pinInput?.value || '').trim();
+            if (enteredPin === String(appState.adminPin).trim()) {
+                saveSession({ role: 'admin', tpsId: null });
+                pinInput.value = '';
+                closeRoleGate();
+                applyRoleUI();
+                showToast('Berhasil masuk sebagai Admin Panitia Desa.', 'success');
+            } else {
+                document.getElementById('admin-login-error')?.classList.remove('hidden');
+                pinInput?.classList.add('border-red-500');
+                pinInput?.focus();
+            }
+        }
+
+        function handleTpsLogin(e) {
+            e.preventDefault();
+            clearLoginErrors();
+            const tpsId = document.getElementById('login-tps-select')?.value;
+            const pinInput = document.getElementById('tps-pin-input');
+            const enteredPin = (pinInput?.value || '').trim();
+            const targetTps = appState.tpsList.find(t => t.id === tpsId);
+
+            if (targetTps && enteredPin === String(targetTps.pin).trim()) {
+                saveSession({ role: 'tps', tpsId: targetTps.id });
+                pinInput.value = '';
+                closeRoleGate();
+                applyRoleUI();
+                showToast(`Berhasil masuk sebagai Petugas ${targetTps.name}.`, 'success');
+            } else {
+                document.getElementById('tps-login-error')?.classList.remove('hidden');
+                pinInput?.classList.add('border-red-500');
+                pinInput?.focus();
+            }
+        }
+
+        function enterPublicMode() {
+            saveSession({ role: 'public', tpsId: null });
+            closeRoleGate();
+            applyRoleUI();
+            showToast('Mode Layar Monitor / Publik aktif.', 'info');
+        }
+
+        function openRoleGate() {
+            clearLoginErrors();
+            populateLoginTpsSelect();
+            const gateTitle = document.getElementById('gate-election-title');
+            if (gateTitle) gateTitle.textContent = appState.electionTitle;
+            const modal = document.getElementById('role-gate-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            lucide.createIcons();
+        }
+
+        function closeRoleGate() {
+            const modal = document.getElementById('role-gate-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // ==========================================
+        // 3. ROLE-BASED NAVIGATION & VIEW SWITCHING
+        // ==========================================
+        function applyRoleUI() {
+            const role = currentSession.role;
+            if (!role) {
+                openRoleGate();
+                return;
+            }
+            closeRoleGate();
+
+            const roleText = document.getElementById('header-role-text');
+            const adminHeaderActions = document.getElementById('admin-header-actions');
+            const rekapAdminBtns = document.getElementById('rekap-admin-buttons');
+            const navContainer = document.getElementById('nav-tabs-container');
+
+            let tabs = [];
+            if (role === 'admin') {
+                if (roleText) roleText.textContent = 'Admin Panitia Desa';
+                adminHeaderActions?.classList.remove('hidden');
+                rekapAdminBtns?.classList.remove('hidden');
+                tabs = [
+                    { id: 'dashboard', label: 'Dashboard Real Count', icon: 'layout-dashboard' },
+                    { id: 'input', label: 'Input / Koreksi Semua TPS', icon: 'edit-3' },
+                    { id: 'rekap', label: 'Tabulasi Rincian TPS', icon: 'table' },
+                    { id: 'settings', label: 'Pengaturan Sistem & PIN', icon: 'settings' }
+                ];
+            } else if (role === 'tps') {
+                const tps = appState.tpsList.find(t => t.id === currentSession.tpsId);
+                if (!tps) {
+                    saveSession({ role: null, tpsId: null });
+                    openRoleGate();
+                    return;
+                }
+                if (roleText) roleText.textContent = `Petugas ${tps.name}`;
+                adminHeaderActions?.classList.add('hidden');
+                rekapAdminBtns?.classList.add('hidden');
+                tabs = [
+                    { id: 'tps-officer', label: `Input Suara (${tps.name})`, icon: 'clipboard-check' },
+                    { id: 'dashboard', label: 'Pantau Hasil Sementara', icon: 'bar-chart-3' },
+                    { id: 'rekap', label: 'Tabulasi Rincian TPS', icon: 'table' }
+                ];
+            } else {
+                if (roleText) roleText.textContent = 'Mode Publik / Monitor';
+                adminHeaderActions?.classList.add('hidden');
+                rekapAdminBtns?.classList.add('hidden');
+                tabs = [
+                    { id: 'dashboard', label: 'Dashboard Real Count', icon: 'layout-dashboard' },
+                    { id: 'rekap', label: 'Tabulasi Rincian TPS', icon: 'table' }
+                ];
+            }
+
+            if (!tabs.some(t => t.id === activeTab)) {
+                activeTab = tabs[0].id;
+            }
+
+            if (navContainer) {
+                navContainer.innerHTML = tabs.map(t => {
+                    const isActive = t.id === activeTab;
+                    return `
+                        <button onclick="switchTab('${t.id}')"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${
+                                isActive
+                                    ? 'bg-slate-900 text-amber-400 shadow-sm'
+                                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            }">
+                            <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+                            <span>${t.label}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            renderActiveView();
+            lucide.createIcons();
+        }
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            applyRoleUI();
+        }
+
+        function renderActiveView() {
+            const views = ['dashboard', 'tps-officer', 'input', 'rekap', 'settings'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.toggle('hidden', v !== activeTab);
+            });
+
+            const kpiSection = document.getElementById('kpi-section');
+            if (kpiSection) {
+                kpiSection.classList.toggle('hidden', activeTab === 'settings' || activeTab === 'tps-officer');
+            }
+
+            if (activeTab === 'dashboard') {
+                renderDashboard();
+            } else if (activeTab === 'tps-officer') {
+                renderOfficerForm();
+            } else if (activeTab === 'input') {
+                renderAdminInputForm();
+            } else if (activeTab === 'rekap') {
+                renderRekapTable();
+            } else if (activeTab === 'settings') {
+                renderSettings();
+            }
+        }
+
+        // ==========================================
+        // 4. AGGREGATION & DASHBOARD RENDERING
+        // ==========================================
+        function computeStats() {
+            const totalDpt = appState.tpsList.reduce((acc, t) => acc + (Number(t.dpt) || 0), 0);
+            const reportedTpsCount = appState.tpsList.filter(t => t.reported).length;
+            const totalTpsCount = appState.tpsList.length;
+
+            const candidateTotals = {};
+            appState.candidates.forEach(c => { candidateTotals[c.id] = 0; });
+
+            let totalValidVotes = 0;
+            let totalInvalidVotes = 0;
+
+            appState.tpsList.forEach(tps => {
+                appState.candidates.forEach(c => {
+                    const v = Number(tps.votes?.[c.id]) || 0;
+                    candidateTotals[c.id] += v;
+                    totalValidVotes += v;
+                });
+                totalInvalidVotes += Number(tps.invalidVotes) || 0;
+            });
+
+            const totalCastVotes = totalValidVotes + totalInvalidVotes;
+            const participationRate = totalDpt > 0 ? (totalCastVotes / totalDpt) * 100 : 0;
+            const tpsProgressRate = totalTpsCount > 0 ? (reportedTpsCount / totalTpsCount) * 100 : 0;
+
+            return {
+                totalDpt,
+                reportedTpsCount,
+                totalTpsCount,
+                candidateTotals,
+                totalValidVotes,
+                totalInvalidVotes,
+                totalCastVotes,
+                participationRate,
+                tpsProgressRate
+            };
+        }
+
+        function refreshAllUI() {
+            const headerTitle = document.getElementById('header-main-title');
+            const gateTitle = document.getElementById('gate-election-title');
+            if (headerTitle) headerTitle.textContent = appState.electionTitle;
+            if (gateTitle) gateTitle.textContent = appState.electionTitle;
+
+            populateLoginTpsSelect();
+            updateKPIs();
+            if (currentSession.role) {
+                applyRoleUI();
+            }
+        }
+
+        function updateKPIs() {
+            const stats = computeStats();
+            document.getElementById('tps-progress-text').textContent = `${stats.reportedTpsCount} dari ${stats.totalTpsCount} TPS`;
+            document.getElementById('tps-progress-percent').textContent = `${stats.tpsProgressRate.toFixed(1)}%`;
+            document.getElementById('tps-progress-bar').style.width = `${Math.min(100, stats.tpsProgressRate)}%`;
+
+            document.getElementById('kpi-total-dpt').textContent = stats.totalDpt.toLocaleString('id-ID');
+            document.getElementById('kpi-total-masuk').textContent = stats.totalCastVotes.toLocaleString('id-ID');
+            document.getElementById('kpi-partisipasi').textContent = `Partisipasi: ${stats.participationRate.toFixed(1)}%`;
+
+            document.getElementById('kpi-suara-sah').textContent = stats.totalValidVotes.toLocaleString('id-ID');
+            const sahPct = stats.totalCastVotes > 0 ? (stats.totalValidVotes / stats.totalCastVotes) * 100 : 0;
+            document.getElementById('kpi-sah-percent').textContent = `${sahPct.toFixed(1)}% dari suara masuk`;
+
+            document.getElementById('kpi-suara-tidaksah').textContent = stats.totalInvalidVotes.toLocaleString('id-ID');
+            const tidakSahPct = stats.totalCastVotes > 0 ? (stats.totalInvalidVotes / stats.totalCastVotes) * 100 : 0;
+            document.getElementById('kpi-tidaksah-percent').textContent = `${tidakSahPct.toFixed(1)}% dari suara masuk`;
+        }
+
+        function renderCandidateAvatar(candidate, sizeClass = 'w-14 h-14') {
+            if (candidate.photo) {
+                return `
+                    <div class="relative ${sizeClass} shrink-0">
+                        <img src="${escapeHtml(candidate.photo)}" alt="${escapeHtml(candidate.name)}"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                            class="${sizeClass} rounded-2xl object-cover border-2 shadow-sm" style="border-color: ${candidate.color}">
+                        <div style="display:none; background-color: ${candidate.color}" class="${sizeClass} rounded-2xl text-white font-black text-lg items-center justify-center shadow-sm">
+                            0${candidate.number}
+                        </div>
+                        <span style="background-color: ${candidate.color}" class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-lg text-white text-xs font-black flex items-center justify-center border-2 border-white shadow">
+                            ${candidate.number}
+                        </span>
+                    </div>
+                `;
+            }
+            return `
+                <div style="background-color: ${candidate.color}" class="${sizeClass} rounded-2xl text-white font-black text-xl flex items-center justify-center shrink-0 shadow-sm">
+                    0${candidate.number}
+                </div>
+            `;
+        }
+
+        function renderDashboard() {
+            updateKPIs();
+            const stats = computeStats();
+
+            // Determine leader
+            let maxVotes = 0;
+            appState.candidates.forEach(c => {
+                const v = stats.candidateTotals[c.id] || 0;
+                if (v > maxVotes) maxVotes = v;
+            });
+
+            const grid = document.getElementById('candidate-cards-grid');
+            if (grid) {
+                grid.innerHTML = appState.candidates.map(c => {
+                    const votes = stats.candidateTotals[c.id] || 0;
+                    const pct = stats.totalValidVotes > 0 ? (votes / stats.totalValidVotes) * 100 : 0;
+                    const isLeading = maxVotes > 0 && votes === maxVotes;
+
+                    return `
+                        <div class="bg-white rounded-2xl p-5 border-2 ${isLeading ? 'border-amber-400 shadow-md ring-2 ring-amber-200/60' : 'border-slate-200 shadow-sm'} transition relative overflow-hidden">
+                            ${isLeading ? `
+                                <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 mb-3">
+                                    <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-600"></i>
+                                    Unggul Sementara
+                                </div>
+                            ` : `<div class="h-6 mb-3 flex items-center"><span class="text-xs font-bold text-slate-400">Calon Nomor Urut 0${c.number}</span></div>`}
+                            <div class="flex items-center gap-3.5">
+                                ${renderCandidateAvatar(c, 'w-16 h-16')}
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2">${escapeHtml(c.name)}</h3>
+                                    <div class="mt-2 flex items-baseline justify-between gap-2">
+                                        <span class="text-2xl font-black text-slate-900">${votes.toLocaleString('id-ID')}</span>
+                                        <span class="text-sm font-extrabold px-2 py-0.5 rounded-lg" style="background-color: ${c.color}15; color: ${c.color}">
+                                            ${pct.toFixed(2)}%
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                                <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${c.color}"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // TPS Status Cards
+            const tpsCards = document.getElementById('tps-status-cards');
+            if (tpsCards) {
+                tpsCards.innerHTML = appState.tpsList.map(t => {
+                    const validSum = appState.candidates.reduce((s, c) => s + (Number(t.votes?.[c.id]) || 0), 0);
+                    const totalSum = validSum + (Number(t.invalidVotes) || 0);
+                    return `
+                        <div class="p-4 rounded-xl border ${t.reported ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60'} flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full ${t.reported ? 'bg-emerald-500' : 'bg-slate-300'} shrink-0"></span>
+                                    <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(t.name)}</h4>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    Suara Masuk: <strong class="text-slate-800">${totalSum}</strong> / ${t.dpt} DPT
+                                    ${t.updatedAt ? `&bull; <span class="text-emerald-700">${escapeHtml(t.updatedAt)}</span>` : ''}
+                                </p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${t.reported ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                                ${t.reported ? 'Masuk' : 'Menunggu'}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderCharts(stats);
+            lucide.createIcons();
+        }
+
+        function renderCharts(stats) {
+            const labels = appState.candidates.map(c => `0${c.number}. ${c.name.split(',')[0]}`);
+            const dataValues = appState.candidates.map(c => stats.candidateTotals[c.id] || 0);
+            const colors = appState.candidates.map(c => c.color);
+
+            const barCtx = document.getElementById('barChart')?.getContext('2d');
+            if (barCtx) {
+                if (barChartInstance) barChartInstance.destroy();
+                barChartInstance = new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'Perolehan Suara Sah',
+                            data: dataValues,
+                            backgroundColor: colors,
+                            borderRadius: 10,
+                            maxBarThickness: 56
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { precision: 0 }
+                            }
+                        }
+                    }
+                });
+            }
+
+            const doughnutCtx = document.getElementById('doughnutChart')?.getContext('2d');
+            if (doughnutCtx) {
+                if (doughnutChartInstance) doughnutChartInstance.destroy();
+                const hasData = dataValues.some(v => v > 0);
+                doughnutChartInstance = new Chart(doughnutCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: hasData ? labels : ['Belum Ada Suara Masuk'],
+                        datasets: [{
+                            data: hasData ? dataValues : [1],
+                            backgroundColor: hasData ? colors : ['#e2e8f0'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 5. OFFICER TPS FORM (LOCKED TO SINGLE TPS)
+        // ==========================================
+        function renderOfficerForm() {
+            const tps = appState.tpsList.find(t => t.id === currentSession.tpsId);
+            if (!tps) return;
+
+            document.getElementById('officer-tps-name').textContent = tps.name;
+            document.getElementById('officer-tps-dpt').textContent = tps.dpt;
+            const statusPill = document.getElementById('officer-tps-status-pill');
+            const tsEl = document.getElementById('officer-tps-timestamp');
+
+            if (tps.reported) {
+                statusPill.textContent = 'Sudah Terkirim';
+                statusPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400 text-slate-950';
+                tsEl.textContent = `Pembaruan terakhir: ${tps.updatedAt}`;
+            } else {
+                statusPill.textContent = 'Belum Dikirim';
+                statusPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white';
+                tsEl.textContent = 'Silakan masukkan hasil penghitungan suara sah di TPS Anda';
+            }
+
+            const listEl = document.getElementById('officer-candidates-list');
+            listEl.innerHTML = appState.candidates.map(c => {
+                const val = Number(tps.votes?.[c.id]) || 0;
+                return `
+                    <div class="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${renderCandidateAvatar(c, 'w-12 h-12')}
+                            <div class="min-w-0">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color: ${c.color}">Calon No. Urut 0${c.number}</span>
+                                <h4 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(c.name)}</h4>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center">
+                            <button type="button" onclick="stepOfficerCandidate('${c.id}', -1)"
+                                class="w-11 h-11 rounded-xl bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 font-black text-xl flex items-center justify-center shadow-sm active:scale-95 transition">-</button>
+                            <input type="number" id="officer-cand-${c.id}" data-cid="${c.id}" min="0" value="${val}"
+                                oninput="updateOfficerValidation()" required
+                                class="officer-cand-input w-24 text-center rounded-xl border-2 border-slate-300 bg-white px-2 py-2 text-lg font-black text-slate-900 focus:border-emerald-600 outline-none">
+                            <button type="button" onclick="stepOfficerCandidate('${c.id}', 1)"
+                                class="w-11 h-11 rounded-xl text-white font-black text-xl flex items-center justify-center shadow-sm active:scale-95 transition"
+                                style="background-color: ${c.color}">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('officer-invalid-input').value = Number(tps.invalidVotes) || 0;
+            updateOfficerValidation();
+            lucide.createIcons();
+        }
+
+        function stepOfficerCandidate(candId, delta) {
+            const input = document.getElementById(`officer-cand-${candId}`);
+            if (!input) return;
+            const nextVal = Math.max(0, (parseInt(input.value, 10) || 0) + delta);
+            input.value = nextVal;
+            updateOfficerValidation();
+        }
+
+        function stepOfficerInvalid(delta) {
+            const input = document.getElementById('officer-invalid-input');
+            if (!input) return;
+            const nextVal = Math.max(0, (parseInt(input.value, 10) || 0) + delta);
+            input.value = nextVal;
+            updateOfficerValidation();
+        }
+
+        function updateOfficerValidation() {
+            const tps = appState.tpsList.find(t => t.id === currentSession.tpsId);
+            if (!tps) return;
+
+            let validSum = 0;
+            document.querySelectorAll('.officer-cand-input').forEach(inp => {
+                validSum += Math.max(0, parseInt(inp.value, 10) || 0);
+            });
+            const invalidSum = Math.max(0, parseInt(document.getElementById('officer-invalid-input')?.value, 10) || 0);
+            const totalSum = validSum + invalidSum;
+            const dpt = Number(tps.dpt) || 0;
+            const remaining = Math.max(0, dpt - totalSum);
+
+            document.getElementById('off-val-sah').textContent = validSum.toLocaleString('id-ID');
+            document.getElementById('off-val-tidaksah').textContent = invalidSum.toLocaleString('id-ID');
+            document.getElementById('off-val-sisa').textContent = remaining.toLocaleString('id-ID');
+            document.getElementById('off-val-total').textContent = `${totalSum.toLocaleString('id-ID')} / ${dpt.toLocaleString('id-ID')} DPT`;
+
+            const overAlert = document.getElementById('officer-over-dpt-alert');
+            const submitBtn = document.getElementById('officer-submit-btn');
+            const isOver = totalSum > dpt;
+
+            overAlert?.classList.toggle('hidden', !isOver);
+            if (submitBtn) submitBtn.disabled = isOver;
+        }
+
+        async function handleOfficerVoteSubmit(e) {
+            e.preventDefault();
+            const tps = appState.tpsList.find(t => t.id === currentSession.tpsId);
+            if (!tps) return;
+
+            const newVotes = {};
+            let validSum = 0;
+            document.querySelectorAll('.officer-cand-input').forEach(inp => {
+                const cid = inp.dataset.cid;
+                const val = Math.max(0, parseInt(inp.value, 10) || 0);
+                newVotes[cid] = val;
+                validSum += val;
+            });
+            const invalidSum = Math.max(0, parseInt(document.getElementById('officer-invalid-input')?.value, 10) || 0);
+
+            if (validSum + invalidSum > Number(tps.dpt)) {
+                showToast('Gagal: Total suara melebihi DPT TPS.', 'error');
+                return;
+            }
+
+            tps.votes = newVotes;
+            tps.invalidVotes = invalidSum;
+            tps.reported = true;
+            tps.updatedAt = getWitaTimestamp();
+
+            await syncSingleTpsToFirestore(tps);
+            renderOfficerForm();
+            updateKPIs();
+            showToast(`Data suara ${tps.name} berhasil dikirim ke server Real Count!`, 'success');
+        }
+
+        // ==========================================
+        // 6. ADMIN INPUT / VERIFICATION FORM
+        // ==========================================
+        function renderAdminInputForm() {
+            const selectEl = document.getElementById('select-tps');
+            if (!selectEl) return;
+            const prevSelected = selectEl.value;
+
+            selectEl.innerHTML = appState.tpsList.map(t =>
+                `<option value="${t.id}">${escapeHtml(t.name)} (DPT: ${t.dpt})</option>`
+            ).join('');
+
+            if (prevSelected && appState.tpsList.some(t => t.id === prevSelected)) {
+                selectEl.value = prevSelected;
+            }
+
+            renderAdminSidebarTpsList();
+            loadTpsToForm();
+        }
+
+        function renderAdminSidebarTpsList() {
+            const container = document.getElementById('input-sidebar-tps-list');
+            const selectedId = document.getElementById('select-tps')?.value;
+            if (!container) return;
+
+            container.innerHTML = appState.tpsList.map(t => {
+                const validSum = appState.candidates.reduce((s, c) => s + (Number(t.votes?.[c.id]) || 0), 0);
+                const totalSum = validSum + (Number(t.invalidVotes) || 0);
+                const isSelected = t.id === selectedId;
+                return `
+                    <button type="button" onclick="selectAdminTps('${t.id}')"
+                        class="w-full text-left p-3.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+                            isSelected
+                                ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-200'
+                                : 'border-slate-200 hover:border-slate-300 bg-white'
+                        }">
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(t.name)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Suara: <strong>${totalSum}</strong> / ${t.dpt} DPT</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                            t.reported ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        }">
+                            ${t.reported ? 'Sudah Masuk' : 'Belum'}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectAdminTps(tpsId) {
+            const selectEl = document.getElementById('select-tps');
+            if (selectEl) {
+                selectEl.value = tpsId;
+                loadTpsToForm();
+                renderAdminSidebarTpsList();
+            }
+        }
+
+        function loadTpsToForm() {
+            const tpsId = document.getElementById('select-tps')?.value;
+            const tps = appState.tpsList.find(t => t.id === tpsId);
+            if (!tps) return;
+
+            document.getElementById('form-tps-dpt').textContent = tps.dpt;
+            const badge = document.getElementById('form-tps-status-badge');
+            if (badge) {
+                badge.textContent = tps.reported ? `Sudah Masuk (${tps.updatedAt})` : 'Belum Masuk';
+                badge.className = tps.reported
+                    ? 'px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800'
+                    : 'px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800';
+            }
+
+            const container = document.getElementById('form-candidates-inputs');
+            container.innerHTML = appState.candidates.map(c => {
+                const val = Number(tps.votes?.[c.id]) || 0;
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${renderCandidateAvatar(c, 'w-11 h-11')}
+                            <div class="min-w-0">
+                                <span class="text-[11px] font-bold uppercase" style="color: ${c.color}">No. Urut 0${c.number}</span>
+                                <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(c.name)}</div>
+                            </div>
+                        </div>
+                        <input type="number" data-cid="${c.id}" min="0" value="${val}" oninput="updateLiveFormSummary()" required
+                            class="admin-cand-vote-input w-28 text-right rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-extrabold text-slate-900 focus:border-emerald-600 outline-none">
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('input-invalid-votes').value = Number(tps.invalidVotes) || 0;
+            updateLiveFormSummary();
+            renderAdminSidebarTpsList();
+            lucide.createIcons();
+        }
+
+        function updateLiveFormSummary() {
+            const tpsId = document.getElementById('select-tps')?.value;
+            const tps = appState.tpsList.find(t => t.id === tpsId);
+            if (!tps) return;
+
+            let validSum = 0;
+            document.querySelectorAll('.admin-cand-vote-input').forEach(inp => {
+                validSum += Math.max(0, parseInt(inp.value, 10) || 0);
+            });
+            const invalidSum = Math.max(0, parseInt(document.getElementById('input-invalid-votes')?.value, 10) || 0);
+            const totalSum = validSum + invalidSum;
+
+            document.getElementById('preview-valid-votes').textContent = validSum.toLocaleString('id-ID');
+            document.getElementById('preview-invalid-votes').textContent = invalidSum.toLocaleString('id-ID');
+            document.getElementById('preview-total-votes').textContent = `${totalSum.toLocaleString('id-ID')} / ${tps.dpt.toLocaleString('id-ID')} DPT`;
+
+            const warnEl = document.getElementById('dpt-warning-msg');
+            if (warnEl) warnEl.classList.toggle('hidden', totalSum <= Number(tps.dpt));
+        }
+
+        async function handleVoteSubmit(e) {
+            e.preventDefault();
+            const tpsId = document.getElementById('select-tps')?.value;
+            const tps = appState.tpsList.find(t => t.id === tpsId);
+            if (!tps) return;
+
+            const newVotes = {};
+            document.querySelectorAll('.admin-cand-vote-input').forEach(inp => {
+                newVotes[inp.dataset.cid] = Math.max(0, parseInt(inp.value, 10) || 0);
+            });
+            const invalidSum = Math.max(0, parseInt(document.getElementById('input-invalid-votes')?.value, 10) || 0);
+
+            tps.votes = newVotes;
+            tps.invalidVotes = invalidSum;
+            tps.reported = true;
+            tps.updatedAt = getWitaTimestamp() + ' (Admin)';
+
+            await syncSingleTpsToFirestore(tps);
+            loadTpsToForm();
+            updateKPIs();
+            showToast(`Hasil suara ${tps.name} berhasil disimpan & diperbarui.`, 'success');
+        }
+
+        async function resetSingleTps() {
+            const tpsId = document.getElementById('select-tps')?.value;
+            const tps = appState.tpsList.find(t => t.id === tpsId);
+            if (!tps) return;
+
+            tps.votes = {};
+            tps.invalidVotes = 0;
+            tps.reported = false;
+            tps.updatedAt = '';
+
+            await syncSingleTpsToFirestore(tps);
+            loadTpsToForm();
+            updateKPIs();
+            showToast(`Data suara ${tps.name} telah dikosongkan.`, 'info');
+        }
+
+        // ==========================================
+        // 7. REKAPITULASI TABLE & CSV EXPORT
+        // ==========================================
+        function renderRekapTable() {
+            updateKPIs();
+            const stats = computeStats();
+            const thead = document.getElementById('rekap-table-head');
+            const tbody = document.getElementById('rekap-table-body');
+            const tfoot = document.getElementById('rekap-table-foot');
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="py-3.5 px-4">No</th>
+                    <th class="py-3.5 px-4">Nama TPS / Dusun</th>
+                    <th class="py-3.5 px-4 text-right">DPT</th>
+                    ${appState.candidates.map(c => `
+                        <th class="py-3.5 px-4 text-right">0${c.number}. ${escapeHtml(c.name.split(',')[0])}</th>
+                    `).join('')}
+                    <th class="py-3.5 px-4 text-right">Suara Sah</th>
+                    <th class="py-3.5 px-4 text-right">Tidak Sah</th>
+                    <th class="py-3.5 px-4 text-right">Total Masuk</th>
+                    <th class="py-3.5 px-4 text-center">Status</th>
+                </tr>
+            `;
+
+            tbody.innerHTML = appState.tpsList.map((t, idx) => {
+                let rowValid = 0;
+                const candCols = appState.candidates.map(c => {
+                    const v = Number(t.votes?.[c.id]) || 0;
+                    rowValid += v;
+                    return `<td class="py-3 px-4 text-right font-semibold text-slate-800">${v.toLocaleString('id-ID')}</td>`;
+                }).join('');
+                const rowInvalid = Number(t.invalidVotes) || 0;
+                const rowTotal = rowValid + rowInvalid;
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold text-slate-500">${idx + 1}</td>
+                        <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(t.name)}</td>
+                        <td class="py-3 px-4 text-right text-slate-600">${Number(t.dpt).toLocaleString('id-ID')}</td>
+                        ${candCols}
+                        <td class="py-3 px-4 text-right font-bold text-emerald-700">${rowValid.toLocaleString('id-ID')}</td>
+                        <td class="py-3 px-4 text-right font-semibold text-red-600">${rowInvalid.toLocaleString('id-ID')}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-slate-900">${rowTotal.toLocaleString('id-ID')}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                                t.reported ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+                            }">
+                                ${t.reported ? 'Masuk' : 'Belum'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="2" class="py-3.5 px-4 uppercase tracking-wider text-xs">Total Keseluruhan Desa Suntalangu</td>
+                    <td class="py-3.5 px-4 text-right">${stats.totalDpt.toLocaleString('id-ID')}</td>
+                    ${appState.candidates.map(c => `
+                        <td class="py-3.5 px-4 text-right text-emerald-800">${(stats.candidateTotals[c.id] || 0).toLocaleString('id-ID')}</td>
+                    `).join('')}
+                    <td class="py-3.5 px-4 text-right text-emerald-700">${stats.totalValidVotes.toLocaleString('id-ID')}</td>
+                    <td class="py-3.5 px-4 text-right text-red-600">${stats.totalInvalidVotes.toLocaleString('id-ID')}</td>
+                    <td class="py-3.5 px-4 text-right">${stats.totalCastVotes.toLocaleString('id-ID')}</td>
+                    <td class="py-3.5 px-4 text-center text-xs">${stats.reportedTpsCount}/${stats.totalTpsCount} TPS</td>
+                </tr>
+            `;
+        }
+
+        function exportToCSV() {
+            const headers = [
+                'No',
+                'Nama TPS / Dusun',
+                'DPT',
+                ...appState.candidates.map(c => `No.0${c.number} - ${c.name}`),
+                'Suara Sah',
+                'Suara Tidak Sah',
+                'Total Suara Masuk',
+                'Status Laporan',
+                'Waktu Update'
+            ];
+
+            const rows = appState.tpsList.map((t, i) => {
+                let valid = 0;
+                const candVals = appState.candidates.map(c => {
+                    const v = Number(t.votes?.[c.id]) || 0;
+                    valid += v;
+                    return v;
+                });
+                const invalid = Number(t.invalidVotes) || 0;
+                return [
+                    i + 1,
+                    `"${t.name.replace(/"/g, '""')}"`,
+                    t.dpt,
+                    ...candVals,
+                    valid,
+                    invalid,
+                    valid + invalid,
+                    t.reported ? 'Masuk' : 'Belum',
+                    `"${t.updatedAt || '-'}"`
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const fileName = `RealCount_Pilkades_Suntalangu_${new Date().toISOString().slice(0, 10)}.csv`;
+
+            if (window.AndroidBridge && typeof window.AndroidBridge.saveCsv === 'function') {
+                window.AndroidBridge.saveCsv(fileName, csvContent);
+                showToast(`File ${fileName} disimpan ke folder Download HP Anda.`, 'success');
+                return;
+            }
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('File CSV rekapitulasi berhasil diunduh.', 'success');
+        }
+
+        // ==========================================
+        // 8. ADMIN SETTINGS, PHOTO UPLOAD & SIMULATION
+        // ==========================================
+        function renderSettings() {
+            updateFirebaseConfigUI();
+            const titleInp = document.getElementById('setting-election-title');
+            const pinInp = document.getElementById('setting-admin-pin');
+            if (titleInp) titleInp.value = appState.electionTitle;
+            if (pinInp) pinInp.value = appState.adminPin;
+
+            // Candidates Settings
+            const candListEl = document.getElementById('settings-candidates-list');
+            if (candListEl) {
+                candListEl.innerHTML = appState.candidates.map((c, idx) => `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                        <div class="flex items-center gap-2.5">
+                            ${renderCandidateAvatar(c, 'w-12 h-12')}
+                            <div class="flex-1 grid grid-cols-12 gap-2">
+                                <input type="number" min="1" value="${c.number}" onchange="updateCandidateField('${c.id}', 'number', Number(this.value))"
+                                    title="Nomor Urut"
+                                    class="col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-center">
+                                <input type="text" value="${escapeHtml(c.name)}" onchange="updateCandidateField('${c.id}', 'name', this.value)"
+                                    placeholder="Nama Lengkap Calon"
+                                    class="col-span-7 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900">
+                                <input type="color" value="${c.color}" onchange="updateCandidateField('${c.id}', 'color', this.value)"
+                                    title="Warna Grafik"
+                                    class="col-span-2 h-8 w-full rounded-lg border border-slate-300 cursor-pointer">
+                            </div>
+                            ${appState.candidates.length > 2 ? `
+                                <button type="button" onclick="removeCandidate('${c.id}')" class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition" title="Hapus Calon">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/70">
+                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer transition">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                <span>Unggah Foto</span>
+                                <input type="file" accept="image/*" class="hidden" onchange="handleCandidatePhotoUpload(event, '${c.id}')">
+                            </label>
+                            <input type="text" value="${escapeHtml(c.photo || '')}" onchange="updateCandidateField('${c.id}', 'photo', this.value)"
+                                placeholder="Atau tempel URL foto calon..."
+                                class="flex-1 min-w-[140px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] text-slate-700">
+                            ${c.photo ? `
+                                <button type="button" onclick="updateCandidateField('${c.id}', 'photo', '')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-red-600 hover:bg-red-50 transition">
+                                    Hapus Foto
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // TPS Settings
+            const tpsListEl = document.getElementById('settings-tps-list');
+            if (tpsListEl) {
+                tpsListEl.innerHTML = appState.tpsList.map(t => `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 grid grid-cols-12 gap-2 items-center">
+                        <div class="col-span-6">
+                            <label class="block text-[10px] font-bold uppercase text-slate-400">Nama TPS / Dusun</label>
+                            <input type="text" value="${escapeHtml(t.name)}" onchange="updateTpsField('${t.id}', 'name', this.value)"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[10px] font-bold uppercase text-slate-400">DPT</label>
+                            <input type="number" min="1" value="${t.dpt}" onchange="updateTpsField('${t.id}', 'dpt', Number(this.value))"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-center text-slate-900">
+                        </div>
+                        <div class="col-span-3">
+                            <label class="block text-[10px] font-bold uppercase text-emerald-700">PIN TPS</label>
+                            <input type="text" maxlength="10" value="${escapeHtml(t.pin)}" onchange="updateTpsField('${t.id}', 'pin', this.value)"
+                                class="w-full rounded-lg border border-emerald-300 bg-emerald-50/50 px-2 py-1.5 text-xs font-mono font-extrabold text-center text-slate-900">
+                        </div>
+                        <div class="col-span-1 flex justify-end pt-3">
+                            ${appState.tpsList.length > 1 ? `
+                                <button type="button" onclick="removeTps('${t.id}')" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="Hapus TPS">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            lucide.createIcons();
+        }
+
+        async function updateElectionMeta(field, value) {
+            const cleaned = String(value || '').trim();
+            if (!cleaned) return;
+            appState[field] = cleaned;
+            await syncFullStateToFirestore(false);
+            refreshAllUI();
+            showToast('Pengaturan identitas/PIN Admin diperbarui.', 'success');
+        }
+
+        async function updateCandidateField(candId, field, value) {
+            const cand = appState.candidates.find(c => c.id === candId);
+            if (!cand) return;
+            cand[field] = value;
+            await syncFullStateToFirestore(false);
+            renderSettings();
+            updateKPIs();
+            showToast('Data calon kepala desa diperbarui.', 'success');
+        }
+
+        function handleCandidatePhotoUpload(event, candId) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = async function() {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = 240;
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > height) {
+                        if (width > maxSize) {
+                            height = Math.round((height * maxSize) / width);
+                            width = maxSize;
+                        }
+                    } else {
+                        if (height > maxSize) {
+                            width = Math.round((width * maxSize) / height);
+                            height = maxSize;
+                        }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    await updateCandidateField(candId, 'photo', compressedDataUrl);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function addCandidate() {
+            const nextNum = appState.candidates.length + 1;
+            const palette = ['#059669', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2'];
+            appState.candidates.push({
+                id: 'c_' + Date.now(),
+                number: nextNum,
+                name: `Calon Kepala Desa No. 0${nextNum}`,
+                color: palette[(nextNum - 1) % palette.length],
+                photo: ''
+            });
+            await syncFullStateToFirestore(false);
+            renderSettings();
+            showToast('Calon baru ditambahkan.', 'success');
+        }
+
+        async function removeCandidate(candId) {
+            appState.candidates = appState.candidates.filter(c => c.id !== candId);
+            await syncFullStateToFirestore(false);
+            renderSettings();
+            showToast('Calon dihapus.', 'info');
+        }
+
+        async function updateTpsField(tpsId, field, value) {
+            const tps = appState.tpsList.find(t => t.id === tpsId);
+            if (!tps) return;
+            tps[field] = value;
+            await syncFullStateToFirestore(false);
+            populateLoginTpsSelect();
+            updateKPIs();
+            showToast('Data TPS diperbarui.', 'success');
+        }
+
+        async function addTps() {
+            const nextIdx = appState.tpsList.length + 1;
+            const numStr = String(nextIdx).padStart(2, '0');
+            appState.tpsList.push({
+                id: 'tps_' + Date.now(),
+                name: `TPS ${numStr} - Dusun Baru`,
+                dpt: 400,
+                pin: String(nextIdx).repeat(4).slice(0, 4),
+                votes: {},
+                invalidVotes: 0,
+                reported: false,
+                updatedAt: ''
+            });
+            await syncFullStateToFirestore(false);
+            renderSettings();
+            populateLoginTpsSelect();
+            showToast('TPS baru ditambahkan.', 'success');
+        }
+
+        async function removeTps(tpsId) {
+            appState.tpsList = appState.tpsList.filter(t => t.id !== tpsId);
+            await syncFullStateToFirestore(false);
+            renderSettings();
+            populateLoginTpsSelect();
+            showToast('TPS dihapus.', 'info');
+        }
+
+        async function simulateData() {
+            appState.tpsList.forEach(t => {
+                const turnoutRatio = 0.72 + Math.random() * 0.16; // 72% - 88% turnout
+                const totalCast = Math.floor(Number(t.dpt) * turnoutRatio);
+                const invalid = Math.floor(totalCast * (0.01 + Math.random() * 0.02));
+                let remainingValid = totalCast - invalid;
+
+                const newVotes = {};
+                appState.candidates.forEach((c, i) => {
+                    if (i === appState.candidates.length - 1) {
+                        newVotes[c.id] = Math.max(0, remainingValid);
+                    } else {
+                        const share = Math.floor(remainingValid * (0.2 + Math.random() * 0.35));
+                        newVotes[c.id] = share;
+                        remainingValid -= share;
+                    }
+                });
+
+                t.votes = newVotes;
+                t.invalidVotes = invalid;
+                t.reported = true;
+                t.updatedAt = getWitaTimestamp() + ' (Simulasi)';
+            });
+
+            await syncFullStateToFirestore(false);
+            refreshAllUI();
+            showToast('Data simulasi seluruh TPS Desa Suntalangu berhasil dimuat!', 'success');
+        }
+
+        function confirmClearAll() {
+            openConfirmModal(
+                'Kosongkan Semua Perolehan Suara?',
+                'Seluruh angka perolehan suara di semua TPS akan diatur ulang menjadi 0. Daftar calon dan TPS tetap tersimpan.',
+                async () => {
+                    appState.tpsList.forEach(t => {
+                        t.votes = {};
+                        t.invalidVotes = 0;
+                        t.reported = false;
+                        t.updatedAt = '';
+                    });
+                    await syncFullStateToFirestore(false);
+                    refreshAllUI();
+                    showToast('Seluruh perolehan suara telah dikosongkan.', 'info');
+                }
+            );
+        }
+
+        function confirmFactoryReset() {
+            openConfirmModal(
+                'Kembalikan ke Pengaturan Default?',
+                'Semua perubahan nama calon, TPS, DPT, PIN, dan perolehan suara akan dikembalikan ke pengaturan awal Desa Suntalangu.',
+                async () => {
+                    appState = JSON.parse(JSON.stringify(defaultState));
+                    await syncFullStateToFirestore(false);
+                    refreshAllUI();
+                    showToast('Aplikasi dikembalikan ke pengaturan awal.', 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // 9. UTILITIES (CLOCK, TOAST, MODAL, ESCAPE)
+        // ==========================================
+        function getWitaTimestamp() {
+            try {
+                return new Intl.DateTimeFormat('id-ID', {
+                    timeZone: 'Asia/Makassar',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                }).format(new Date()) + ' WITA';
+            } catch (e) {
+                return new Date().toLocaleTimeString('id-ID') + ' WITA';
+            }
+        }
+
+        function startClock() {
+            function tick() {
+                const now = new Date();
+                try {
+                    const timeStr = new Intl.DateTimeFormat('id-ID', {
+                        timeZone: 'Asia/Makassar',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    }).format(now);
+                    const dateStr = new Intl.DateTimeFormat('id-ID', {
+                        timeZone: 'Asia/Makassar',
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric'
+                    }).format(now);
+                    const clockEl = document.getElementById('live-clock');
+                    const dateEl = document.getElementById('live-date');
+                    if (clockEl) clockEl.textContent = `${timeStr} WITA`;
+                    if (dateEl) dateEl.textContent = dateStr;
+                } catch (e) {}
+            }
+            tick();
+            setInterval(tick, 1000);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                success: 'bg-emerald-900 border-emerald-500 text-white',
+                error: 'bg-red-900 border-red-500 text-white',
+                info: 'bg-slate-900 border-amber-400 text-white'
+            };
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            cancelBtn.onclick = cleanup;
+            okBtn.onclick = () => {
+                cleanup();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Expose functions globally for inline HTML event handlers
+        Object.assign(window, {
+            toggleFirebaseConfigForm,
+            saveCustomFirebaseConfig,
+            resetCustomFirebaseConfig,
+            copyFirebaseShareLink,
+            syncFullStateToFirestore,
+            clearLoginErrors,
+            togglePinVisibility,
+            handleAdminLogin,
+            handleTpsLogin,
+            enterPublicMode,
+            openRoleGate,
+            switchTab,
+            stepOfficerCandidate,
+            stepOfficerInvalid,
+            updateOfficerValidation,
+            handleOfficerVoteSubmit,
+            selectAdminTps,
+            loadTpsToForm,
+            updateLiveFormSummary,
+            handleVoteSubmit,
+            resetSingleTps,
+            exportToCSV,
+            updateElectionMeta,
+            updateCandidateField,
+            handleCandidatePhotoUpload,
+            addCandidate,
+            removeCandidate,
+            updateTpsField,
+            addTps,
+            removeTps,
+            simulateData,
+            confirmClearAll,
+            confirmFactoryReset
+        });
+
+        // Native Android Print Bridge when running inside APK
+        if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
+            window.print = function () {
+                window.AndroidBridge.printPage();
+            };
+        }
+
+        // Register Service Worker for Web/PWA mode (when hosted over HTTPS)
+        if ('serviceWorker' in navigator && window.location.protocol === 'https:' && window.location.hostname !== 'appassets.androidplatform.net') {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+
+        // Initialize Application on Window Load
+        window.onload = function () {
+            startClock();
+            populateLoginTpsSelect();
+            updateKPIs();
+            if (currentSession.role) {
+                applyRoleUI();
+            } else {
+                openRoleGate();
+            }
+            lucide.createIcons();
+            initFirebase(false);
+        };
+    </script>
+</body>
+</html>

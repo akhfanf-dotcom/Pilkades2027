@@ -1,0 +1,18 @@
+{
+  "name": "Real Count Pilkades Desa Suntalangu",
+  "short_name": "Real Count Suntalangu",
+  "description": "Aplikasi Real Count Pemilihan Kepala Desa Suntalangu, Kec. Suela, Kab. Lombok Timur berbasis online real-time.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#059669",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230f172a'/%3E%3Crect x='96' y='192' width='320' height='224' rx='32' fill='%2310b981'/%3E%3Crect x='176' y='96' width='160' height='128' rx='12' fill='%23ffffff'/%3E%3Cpath d='M216 164l28 28 56-56' stroke='%23f59e0b' stroke-width='24' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
